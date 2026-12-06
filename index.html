@@ -2,1206 +2,1121 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delhi Metro Station Accessibility Dashboard</title>
 
-<title>Delhi Metro Accessibility Dashboard</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  >
 
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-<style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    font-family: Arial, sans-serif;
-    background: #f1f5f9;
-    color: #1e293b;
-}
-
-.header {
-    background: #172b4d;
-    color: white;
-    padding: 22px 28px;
-}
-
-.header h1 {
-    font-size: 25px;
-    margin-bottom: 7px;
-}
-
-.header p {
-    font-size: 13px;
-    color: #cbd5e1;
-}
-
-.dashboard {
-    padding: 20px;
-}
-
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 15px;
-    margin-bottom: 20px;
-}
-
-.summary-card {
-    background: white;
-    padding: 18px;
-    border-radius: 9px;
-    box-shadow: 0 2px 8px #00000010;
-    border-left: 4px solid #2563eb;
-}
-
-.summary-card h3 {
-    font-size: 11px;
-    color: #64748b;
-    margin-bottom: 10px;
-}
-
-.number {
-    font-size: 27px;
-    font-weight: bold;
-    color: #172b4d;
-}
-
-.description {
-    font-size: 11px;
-    color: #94a3b8;
-    margin-top: 5px;
-}
-
-.main-layout {
-    display: grid;
-    grid-template-columns: 270px minmax(0, 1fr);
-    gap: 18px;
-}
-
-.sidebar {
-    background: white;
-    border-radius: 9px;
-    padding: 18px;
-    box-shadow: 0 2px 8px #00000010;
-}
-
-.sidebar-section {
-    margin-bottom: 25px;
-}
-
-.sidebar h2 {
-    font-size: 15px;
-    color: #172b4d;
-    margin-bottom: 14px;
-}
-
-.station-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 9px;
-    border-radius: 7px;
-    cursor: pointer;
-    margin-bottom: 5px;
-    border: 1px solid transparent;
-}
-
-.station-item:hover {
-    background: #eff6ff;
-}
-
-.station-item.active {
-    background: #eaf2ff;
-    border-color: #93c5fd;
-}
-
-.station-number {
-    width: 27px;
-    height: 27px;
-    border-radius: 50%;
-    background: #dc2626;
-    color: white;
-    font-size: 12px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.station-name {
-    font-size: 12px;
-    font-weight: bold;
-    line-height: 1.4;
-}
-
-.station-hint {
-    font-size: 10px;
-    color: #94a3b8;
-    margin-top: 3px;
-}
-
-.layer-option {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 14px 0;
-    font-size: 12px;
-    color: #475569;
-    cursor: pointer;
-}
-
-.layer-option input {
-    accent-color: #2563eb;
-}
-
-.layer-symbol {
-    width: 16px;
-    height: 12px;
-    border-radius: 2px;
-    flex-shrink: 0;
-}
-
-.station-info {
-    background: #f1f5f9;
-    border-radius: 8px;
-    padding: 13px;
-    margin-top: 15px;
-    overflow-wrap: anywhere;
-}
-
-.station-info h3 {
-    font-size: 13px;
-    color: #172b4d;
-    margin-bottom: 9px;
-}
-
-.station-info p {
-    font-size: 11px;
-    color: #64748b;
-    margin: 7px 0;
-}
-
-.map-container {
-    background: white;
-    padding: 12px;
-    border-radius: 9px;
-    box-shadow: 0 2px 8px #00000010;
-    min-width: 0;
-}
-
-.map-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 5px 14px;
-    flex-wrap: wrap;
-}
-
-.map-heading h2 {
-    font-size: 16px;
-    color: #172b4d;
-    margin-bottom: 5px;
-}
-
-.map-heading span {
-    font-size: 11px;
-    color: #64748b;
-}
-
-.map-actions {
-    display: flex;
-    gap: 8px;
-}
-
-.map-actions button {
-    padding: 9px 12px;
-    background: #172b4d;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 11px;
-}
-
-.map-actions button:hover {
-    background: #2563eb;
-}
-
-#map {
-    width: 100%;
-    height: 640px;
-    border-radius: 7px;
-    background: #e2e8f0;
-}
-
-.station-marker {
-    width: 27px;
-    height: 27px;
-    background: #dc2626;
-    color: white;
-    border: 2px solid white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: bold;
-    box-shadow: 0 2px 6px #00000050;
-}
-
-.station-marker.selected {
-    background: #172b4d;
-    border: 3px solid #fbbf24;
-    width: 32px;
-    height: 32px;
-}
-
-.popup-title {
-    font-size: 14px;
-    font-weight: bold;
-    color: #172b4d;
-    margin-bottom: 6px;
-}
-
-.popup-description {
-    font-size: 11px;
-    color: #64748b;
-    line-height: 1.5;
-}
-
-.footer {
-    text-align: center;
-    font-size: 11px;
-    color: #94a3b8;
-    padding: 18px;
-}
-
-.status-message {
-    padding: 10px;
-    margin-bottom: 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    display: none;
-}
-
-.status-message.error {
-    display: block;
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-@media(max-width: 900px) {
-    .summary-grid {
-        grid-template-columns: repeat(2, 1fr);
+  <style>
+    * {
+      box-sizing: border-box;
     }
 
-    .main-layout {
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      color: #263238;
+    }
+
+    header {
+      background: #172b4d;
+      color: white;
+      padding: 20px 24px;
+    }
+
+    header h1 {
+      margin: 0 0 7px;
+      font-size: 23px;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: #dce5f1;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      padding: 16px;
+      min-height: calc(100vh - 90px);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 9px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+
+    .panel h2 {
+      font-size: 16px;
+      margin: 0 0 13px;
+      color: #172b4d;
+    }
+
+    .station-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .station-button {
+      text-align: left;
+      width: 100%;
+      border: 1px solid #dce2e9;
+      border-radius: 6px;
+      padding: 11px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      color: #263238;
+    }
+
+    .station-button:hover,
+    .station-button.active {
+      background: #eaf2ff;
+      border-color: #3578d4;
+    }
+
+    .station-button strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .station-button small {
+      color: #64748b;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 13px;
+      background: #2463a6;
+      color: white;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button:hover {
+      background: #174c86;
+    }
+
+    button.secondary {
+      background: #e8edf3;
+      color: #263238;
+    }
+
+    button.secondary:hover {
+      background: #d9e1eb;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .full-button {
+      width: 100%;
+      margin-top: 9px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      margin: 10px 0 5px;
+      color: #475569;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+
+    .checkbox-row input {
+      margin: 0;
+    }
+
+    .result {
+      margin-top: 13px;
+      padding: 12px;
+      background: #f0f5fb;
+      border-radius: 6px;
+      line-height: 1.6;
+      font-size: 13px;
+      display: none;
+    }
+
+    .result strong {
+      color: #174c86;
+    }
+
+    .message {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #64748b;
+      margin-top: 9px;
+    }
+
+    .map-area {
+      position: relative;
+      min-height: 650px;
+      background: white;
+      border-radius: 9px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+
+    #map {
+      height: 100%;
+      min-height: 650px;
+      width: 100%;
+    }
+
+    .map-legend {
+      position: absolute;
+      bottom: 22px;
+      right: 12px;
+      z-index: 500;
+      background: white;
+      padding: 12px;
+      border-radius: 7px;
+      box-shadow: 0 1px 7px rgba(0,0,0,0.2);
+      font-size: 11px;
+      line-height: 1.9;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .loading {
+      color: #b45309;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 850px) {
+      .main {
         grid-template-columns: 1fr;
-    }
+      }
 
-    #map {
-        height: 520px;
-    }
-}
+      .map-area {
+        min-height: 500px;
+      }
 
-@media(max-width: 500px) {
-    .header h1 {
-        font-size: 19px;
+      #map {
+        min-height: 500px;
+      }
     }
-
-    .dashboard {
-        padding: 10px;
-    }
-
-    .summary-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    #map {
-        height: 450px;
-    }
-}
-</style>
+  </style>
 </head>
 
 <body>
 
-<header class="header">
-    <h1>Delhi Metro Station Accessibility Analysis</h1>
-    <p>Interactive GIS Dashboard | 800 m Straight-Line Buffers and Road-Network Accessibility</p>
+<header>
+  <h1>Delhi Metro Station Accessibility Dashboard</h1>
+  <p>Spatial accessibility analysis of five selected Delhi Metro stations</p>
 </header>
 
-<div class="dashboard">
+<div class="main">
 
-    <div class="summary-grid">
+  <aside class="sidebar">
 
-        <div class="summary-card">
-            <h3>SELECTED METRO STATIONS</h3>
-            <div class="number" id="stationCount">--</div>
-            <div class="description">Stations in this analysis</div>
+    <section class="panel">
+      <h2>Selected Metro Stations</h2>
+      <div id="stationList" class="station-list">
+        <div class="loading">Loading stations...</div>
+      </div>
+
+      <button class="secondary full-button" onclick="resetMap()">
+        Overall View
+      </button>
+    </section>
+
+    <section class="panel">
+      <h2>Accessibility Layers</h2>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="showStations" checked>
+        <label for="showStations" style="margin:0">Metro stations</label>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="showBuffer" checked>
+        <label for="showBuffer" style="margin:0">800 m straight-line buffer</label>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="showNetwork" checked>
+        <label for="showNetwork" style="margin:0">Network accessibility area</label>
+      </div>
+
+      <p class="message">
+        Select a station to view its corresponding accessibility layers.
+        The analysis layers are hidden in Overall View.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Find Nearest Metro Station</h2>
+
+      <p class="message">
+        Find the nearest station among the five stations included in this study.
+      </p>
+
+      <button class="full-button" onclick="findMyLocation()">
+        <span>◎</span> Use My Current Location
+      </button>
+
+      <label>Or enter your location coordinates</label>
+
+      <div class="input-row">
+        <div>
+          <label for="latitude">Latitude</label>
+          <input
+            type="number"
+            id="latitude"
+            placeholder="e.g. 28.6139"
+            step="any"
+          >
         </div>
 
-        <div class="summary-card">
-            <h3>BUFFER DISTANCE</h3>
-            <div class="number">800 m</div>
-            <div class="description">Straight-line accessibility</div>
+        <div>
+          <label for="longitude">Longitude</label>
+          <input
+            type="number"
+            id="longitude"
+            placeholder="e.g. 77.2090"
+            step="any"
+          >
         </div>
+      </div>
 
-        <div class="summary-card">
-            <h3>ACCESSIBILITY CORRIDORS</h3>
-            <div class="number" id="networkCount">--</div>
-            <div class="description">Network features loaded</div>
-        </div>
+      <button class="full-button" onclick="findNearestFromCoordinates()">
+        Find Nearest Metro
+      </button>
 
-        <div class="summary-card">
-            <h3>ROAD FEATURES</h3>
-            <div class="number" id="roadCount">--</div>
-            <div class="description">Road features loaded</div>
-        </div>
+      <div id="nearestResult" class="result"></div>
 
+      <button
+        id="animateButton"
+        class="secondary full-button"
+        onclick="animateToStation()"
+        disabled
+      >
+        Animate Movement to Metro
+      </button>
+
+      <button
+        class="secondary full-button"
+        onclick="clearLocation()"
+      >
+        Clear Location
+      </button>
+
+      <p class="message">
+        Distance shown here is straight-line geographic distance.
+        The animated line represents proximity, not an actual walking route.
+      </p>
+
+      <div id="locationMessage" class="message"></div>
+    </section>
+
+    <section class="panel">
+      <h2>About the Analysis</h2>
+      <p class="message">
+        This dashboard examines five selected metro stations using
+        800 m straight-line buffers and network accessibility polygons.
+        The nearest-station tool compares a user's location only with
+        these five selected stations.
+      </p>
+    </section>
+
+  </aside>
+
+  <main class="map-area">
+    <div id="map"></div>
+
+    <div class="map-legend">
+      <div>
+        <span class="legend-dot" style="background:#dc3545"></span>
+        Metro station
+      </div>
+      <div>
+        <span class="legend-dot" style="background:#3388ff"></span>
+        800 m buffer
+      </div>
+      <div>
+        <span class="legend-dot" style="background:#26a269"></span>
+        Network accessibility
+      </div>
+      <div>
+        <span class="legend-dot" style="background:#7b2cbf"></span>
+        Your location
+      </div>
     </div>
+  </main>
 
-    <div id="statusMessage" class="status-message"></div>
-
-    <div class="main-layout">
-
-        <aside class="sidebar">
-
-            <div class="sidebar-section">
-                <h2>Metro Stations</h2>
-                <div id="stationList">
-                    Loading stations...
-                </div>
-            </div>
-
-            <div class="sidebar-section">
-                <h2>Map Layers</h2>
-
-                <label class="layer-option">
-                    <input type="checkbox" id="toggleStations" checked>
-                    <span class="layer-symbol" style="background:#dc2626;border-radius:50%;"></span>
-                    Metro Stations
-                </label>
-
-                <label class="layer-option">
-                    <input type="checkbox" id="toggleBuffers">
-                    <span class="layer-symbol" style="background:#4da3df;"></span>
-                    800 m Straight-Line Buffers
-                </label>
-
-                <label class="layer-option">
-                    <input type="checkbox" id="toggleNetwork">
-                    <span class="layer-symbol" style="background:#f4a261;"></span>
-                    Network Accessibility
-                </label>
-
-                <label class="layer-option">
-                    <input type="checkbox" id="toggleRoads">
-                    <span class="layer-symbol" style="background:#30343b;"></span>
-                    Road Network
-                </label>
-            </div>
-
-            <div class="station-info">
-                <h3>Station Information</h3>
-                <div id="selectedStation">
-                    Select a station to view details.
-                </div>
-            </div>
-
-        </aside>
-
-        <section class="map-container">
-
-            <div class="map-heading">
-                <div>
-                    <h2>Spatial Accessibility Map</h2>
-                    <span>Select a station to display its individual analysis layers.</span>
-                </div>
-
-                <div class="map-actions">
-                    <button onclick="resetMap()">Overall View</button>
-                    <button onclick="toggleFullscreen()">Full Screen</button>
-                </div>
-            </div>
-
-            <div id="map"></div>
-
-        </section>
-
-    </div>
-</div>
-
-<div class="footer">
-    Delhi Metro Accessibility Analysis | Interactive Web GIS
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
 
 <script>
+  // ----------------------------------------------------
+  // 1. MAP INITIALIZATION
+  // ----------------------------------------------------
 
-// ============================================
-// 1. STATION NAMES
-// ============================================
+  const map = L.map("map").setView([28.6139, 77.2090], 11);
 
-const knownStationNames = [
-    "Shadipur",
-    "Akshardham",
-    "Hauz Khas (Yellow Line)",
-    "New Delhi Airport Express Terminal",
-    "Netaji Subhash Place (Pink Line)"
-];
-
-
-// ============================================
-// 2. INITIALIZE MAP
-// ============================================
-
-const map = L.map("map").setView([28.6139, 77.2090], 11);
-
-L.tileLayer(
+  L.tileLayer(
     "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 19
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
     }
-).addTo(map);
+  ).addTo(map);
 
+  const stationLayer = L.featureGroup().addTo(map);
+  const bufferLayer = L.featureGroup().addTo(map);
+  const networkLayer = L.featureGroup().addTo(map);
+  const userLayer = L.featureGroup().addTo(map);
 
-// ============================================
-// 3. CREATE GIS LAYERS
-// ============================================
+  // ----------------------------------------------------
+  // 2. FIVE SELECTED STATIONS
+  // ----------------------------------------------------
 
-const stationsLayer = L.layerGroup().addTo(map);
-
-const buffersLayer = L.geoJSON(null, {
-    style: {
-        color: "#1769aa",
-        weight: 2,
-        fillColor: "#4da3df",
-        fillOpacity: 0.15
+  const selectedStations = [
+    {
+      name: "Shadipur",
+      lat: 28.6515829,
+      lng: 77.1582587,
+      fid: 11
+    },
+    {
+      name: "Akshardham",
+      lat: 28.617933,
+      lng: 77.279424,
+      fid: 15
+    },
+    {
+      name: "Hauz Khas (Yellow Line)",
+      lat: 28.5442564,
+      lng: 77.2067072,
+      fid: 17
+    },
+    {
+      name: "New Delhi Airport Express Terminal",
+      lat: 28.6424786,
+      lng: 77.2231116,
+      fid: 45
+    },
+    {
+      name: "Netaji Subhash Place (Pink Line)",
+      lat: 28.6947146,
+      lng: 77.1542607,
+      fid: 118
     }
-});
+  ];
 
-const networkLayer = L.geoJSON(null, {
-    style: {
-        color: "#e76f00",
-        weight: 1.5,
-        fillColor: "#f4a261",
-        fillOpacity: 0.22
-    }
-});
+  let stationGeoJSON = null;
+  let bufferGeoJSON = null;
+  let networkGeoJSON = null;
 
-const roadsLayer = L.geoJSON(null, {
-    style: {
-        color: "#30343b",
-        weight: 2,
-        opacity: 0.85
-    }
-});
+  let stationMarkers = [];
+  let activeStationIndex = null;
 
+  let userMarker = null;
+  let nearestStationIndex = null;
+  let animationFrame = null;
+  let animationMarker = null;
+  let animationLine = null;
 
-// ============================================
-// 4. GLOBAL VARIABLES
-// ============================================
+  let overallBounds = null;
 
-let stationFeatures = [];
-let stationMarkers = [];
-let stationBuffers = [];
-let stationNetworkFeatures = [];
-let allRoadFeatures = [];
+  // ----------------------------------------------------
+  // 3. LOAD GEOJSON FILES
+  // ----------------------------------------------------
 
-let activeStation = null;
-let selectedBufferFeature = null;
-let selectedNetworkFeatures = [];
-let selectedRoadFeatures = [];
-let overallBounds = null;
-
-
-// ============================================
-// 5. HELPER FUNCTIONS
-// ============================================
-
-function getStationName(feature, index) {
-
-    const p = feature.properties || {};
-
-    return p.name ||
-           p.Name ||
-           p.station_name ||
-           p.Station ||
-           p.station ||
-           knownStationNames[index] ||
-           `Metro Station ${index + 1}`;
-}
-
-
-function normalizeName(value) {
-
-    return String(value || "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-
-}
-
-
-function escapeHTML(value) {
-
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-
-}
-
-
-function showError(message) {
-
-    const element = document.getElementById("statusMessage");
-
-    element.textContent = message;
-    element.className = "status-message error";
-
-}
-
-
-// ============================================
-// 6. CREATE STATION MARKERS
-// ============================================
-
-function createStationMarker(feature, index) {
-
-    const coordinates = feature.geometry.coordinates;
-
-    const latlng = [
-        coordinates[1],
-        coordinates[0]
-    ];
-
-    const name = getStationName(feature, index);
-
-    const marker = L.marker(latlng, {
-
-        icon: L.divIcon({
-
-            className: "",
-
-            html: `<div class="station-marker" id="station-marker-${index}">${index + 1}</div>`,
-
-            iconSize: [27, 27],
-            iconAnchor: [13, 13]
-
-        })
-
-    });
-
-    marker.bindPopup(`
-        <div class="popup-title">${escapeHTML(name)}</div>
-        <div class="popup-description">
-            Metro Station<br>
-            800 m accessibility analysis
-        </div>
-        <br>
-        <button onclick="selectStation(${index})">
-            Explore Station
-        </button>
-    `);
-
-    marker.on("click", function() {
-        selectStation(index);
-    });
-
-    stationMarkers[index] = marker;
-
-    return marker;
-
-}
-
-
-// ============================================
-// 7. CREATE STATION SIDEBAR
-// ============================================
-
-function createStationList() {
-
-    const container = document.getElementById("stationList");
-
-    container.innerHTML = "";
-
-    stationFeatures.forEach((feature, index) => {
-
-        const name = getStationName(feature, index);
-
-        const item = document.createElement("div");
-
-        item.className = "station-item";
-
-        item.innerHTML = `
-            <div class="station-number">${index + 1}</div>
-            <div>
-                <div class="station-name">${escapeHTML(name)}</div>
-                <div class="station-hint">Click to explore</div>
-            </div>
-        `;
-
-        item.addEventListener("click", function() {
-            selectStation(index);
-        });
-
-        container.appendChild(item);
-
-    });
-
-}
-
-
-// ============================================
-// 8. LOAD STATIONS
-// ============================================
-
-function loadStations(data) {
-
-    stationFeatures = data.features || [];
-
-    stationMarkers = [];
-
-    stationsLayer.clearLayers();
-
-    stationFeatures.forEach((feature, index) => {
-
-        if (!feature.geometry ||
-            feature.geometry.type !== "Point") {
-
-            console.warn("Invalid station geometry:", index);
-            return;
-
-        }
-
-        const marker = createStationMarker(feature, index);
-
-        stationsLayer.addLayer(marker);
-
-    });
-
-    document.getElementById("stationCount").textContent =
-        stationFeatures.length;
-
-    createStationList();
-
-}
-
-
-// ============================================
-// 9. SELECT A STATION
-// ============================================
-
-function selectStation(index) {
-
-    const feature = stationFeatures[index];
-
-    if (!feature) return;
-
-    activeStation = index;
-
-    const name = getStationName(feature, index);
-
-    const coordinates = feature.geometry.coordinates;
-
-    selectedBufferFeature = stationBuffers[index] || null;
-
-    selectedNetworkFeatures =
-        stationNetworkFeatures[index] || [];
-
-    selectedRoadFeatures = [];
-
-    // Find roads intersecting the selected buffer.
-
-    if (selectedBufferFeature) {
-
-        selectedRoadFeatures = allRoadFeatures.filter(road => {
-
-            try {
-
-                return turf.booleanIntersects(
-                    road,
-                    selectedBufferFeature
-                );
-
-            } catch (error) {
-
-                return false;
-
-            }
-
-        });
-
-    }
-
-    // Clear previous station layers.
-
-    buffersLayer.clearLayers();
-    networkLayer.clearLayers();
-    roadsLayer.clearLayers();
-
-    // Add selected buffer.
-
-    if (selectedBufferFeature) {
-        buffersLayer.addData(selectedBufferFeature);
-    }
-
-    // Add selected network features.
-
-    if (selectedNetworkFeatures.length > 0) {
-
-        networkLayer.addData({
-            type: "FeatureCollection",
-            features: selectedNetworkFeatures
-        });
-
-    }
-
-    // Add intersecting roads.
-
-    if (selectedRoadFeatures.length > 0) {
-
-        roadsLayer.addData({
-            type: "FeatureCollection",
-            features: selectedRoadFeatures
-        });
-
-    }
-
-    // Update layer visibility.
-
-    syncAnalysisLayers();
-
-    // Zoom to buffer or station.
-
-    if (selectedBufferFeature) {
-
-        const bounds = L.geoJSON(
-            selectedBufferFeature
-        ).getBounds();
-
-        if (bounds.isValid()) {
-
-            map.fitBounds(bounds, {
-                padding: [35, 35],
-                maxZoom: 16
-            });
-
-        }
-
-    } else {
-
-        map.setView(
-            [coordinates[1], coordinates[0]],
-            15
-        );
-
-    }
-
-    // Highlight selected marker.
-
-    stationMarkers.forEach((marker, i) => {
-
-        if (!marker) return;
-
-        const element = document.getElementById(
-            `station-marker-${i}`
-        );
-
-        if (element) {
-            element.classList.toggle("selected", i === index);
-        }
-
-    });
-
-    // Highlight selected sidebar item.
-
-    document.querySelectorAll(".station-item").forEach((item, i) => {
-
-        item.classList.toggle("active", i === index);
-
-    });
-
-    // Update information panel.
-
-    document.getElementById("selectedStation").innerHTML = `
-
-        <strong>${escapeHTML(name)}</strong>
-
-        <p>Station Number: ${index + 1}</p>
-
-        <p>Buffer Distance: 800 metres</p>
-
-        <p>Latitude: ${coordinates[1].toFixed(5)}</p>
-
-        <p>Longitude: ${coordinates[0].toFixed(5)}</p>
-
-        <p>Network features: ${selectedNetworkFeatures.length}</p>
-
-        <p>Intersecting road features: ${selectedRoadFeatures.length}</p>
-
-    `;
-
-    if (stationMarkers[index]) {
-        stationMarkers[index].openPopup();
-    }
-
-}
-
-
-// ============================================
-// 10. ANALYSIS LAYER VISIBILITY
-// ============================================
-
-function syncAnalysisLayers() {
-
-    const bufferChecked =
-        document.getElementById("toggleBuffers").checked;
-
-    const networkChecked =
-        document.getElementById("toggleNetwork").checked;
-
-    const roadsChecked =
-        document.getElementById("toggleRoads").checked;
-
-    if (activeStation === null) {
-
-        map.removeLayer(buffersLayer);
-        map.removeLayer(networkLayer);
-        map.removeLayer(roadsLayer);
-
-        return;
-
-    }
-
-    if (bufferChecked) {
-        buffersLayer.addTo(map);
-    } else {
-        map.removeLayer(buffersLayer);
-    }
-
-    if (networkChecked) {
-        networkLayer.addTo(map);
-    } else {
-        map.removeLayer(networkLayer);
-    }
-
-    if (roadsChecked) {
-        roadsLayer.addTo(map);
-    } else {
-        map.removeLayer(roadsLayer);
-    }
-
-    stationsLayer.bringToFront();
-
-}
-
-
-// ============================================
-// 11. FETCH GEOJSON FILES
-// ============================================
-
-async function fetchGeoJSON(filename) {
-
-    const response = await fetch(filename);
-
-    if (!response.ok) {
-
-        throw new Error(
-            filename + " could not be loaded. HTTP status: " +
-            response.status
-        );
-
-    }
-
-    return await response.json();
-
-}
-
-
-// ============================================
-// 12. LOAD ALL GIS DATA
-// ============================================
-
-async function loadGISData() {
-
+  async function loadGeoJSON() {
     try {
+      const files = await Promise.all([
+        fetch("metro_stations.geojson"),
+        fetch("straight_buffers.geojson"),
+        fetch("network_accessibility.geojson")
+      ]);
 
-        const [
-            stationData,
-            bufferData,
-            networkData,
-            roadData
-        ] = await Promise.all([
+      const names = [
+        "metro_stations.geojson",
+        "straight_buffers.geojson",
+        "network_accessibility.geojson"
+      ];
 
-            fetchGeoJSON("metro_stations.geojson"),
-            fetchGeoJSON("straight_buffers.geojson"),
-            fetchGeoJSON("network_accessibility.geojson"),
-            fetchGeoJSON("roadnetwork_buffer.geojson")
-
-        ]);
-
-        // Load stations.
-
-        loadStations(stationData);
-
-        // Match buffers by feature order.
-
-        stationBuffers = bufferData.features || [];
-
-        // Load roads.
-
-        allRoadFeatures = roadData.features || [];
-
-        // Match network polygons using description.
-
-        stationNetworkFeatures = stationFeatures.map((station, index) => {
-
-            const stationName = getStationName(station, index);
-
-            const stationKey = normalizeName(stationName);
-
-            return (networkData.features || []).filter(f => {
-
-                const description =
-                    (f.properties || {}).description || "";
-
-                return normalizeName(description) === stationKey;
-
-            });
-
-        });
-
-        // Update summary cards.
-
-        document.getElementById("stationCount").textContent =
-            stationFeatures.length;
-
-        document.getElementById("networkCount").textContent =
-            (networkData.features || []).length;
-
-        document.getElementById("roadCount").textContent =
-            allRoadFeatures.length;
-
-        // Keep analysis layers hidden initially.
-
-        buffersLayer.clearLayers();
-        networkLayer.clearLayers();
-        roadsLayer.clearLayers();
-
-        map.removeLayer(buffersLayer);
-        map.removeLayer(networkLayer);
-        map.removeLayer(roadsLayer);
-
-        // Keep all station markers visible.
-
-        stationsLayer.addTo(map);
-
-        // CORRECTED BOUNDS CALCULATION:
-        // Use a featureGroup containing the station markers.
-        // A normal layerGroup does not provide getBounds().
-
-        const stationGroup = L.featureGroup(
-            stationMarkers.filter(Boolean)
-        );
-
-        overallBounds = stationGroup.getBounds();
-
-        if (overallBounds.isValid()) {
-
-            map.fitBounds(overallBounds, {
-                padding: [45, 45]
-            });
-
+      for (let i = 0; i < files.length; i++) {
+        if (!files[i].ok) {
+          throw new Error(
+            names[i] + " could not be loaded. HTTP status: " +
+            files[i].status
+          );
         }
+      }
 
-        console.log("GIS data loaded successfully");
+      const data = await Promise.all(files.map(response => response.json()));
 
-        console.log("Stations:", stationFeatures.length);
+      stationGeoJSON = data[0];
+      bufferGeoJSON = data[1];
+      networkGeoJSON = data[2];
 
-        console.log("Buffers:", stationBuffers.length);
-
-        console.log("Network features:", networkData.features.length);
-
-        console.log("Road features:", allRoadFeatures.length);
-
-        console.log(
-            "Network matches:",
-            stationNetworkFeatures.map(features => features.length)
-        );
-
-        if (stationBuffers.length !== stationFeatures.length) {
-
-            console.warn(
-                "Station and buffer feature counts do not match."
-            );
-
-        }
-
-        if (stationNetworkFeatures.some(features => features.length === 0)) {
-
-            console.warn(
-                "Some station names did not match network descriptions."
-            );
-
-        }
-
-        // Clear any previous error message.
-
-        const status = document.getElementById("statusMessage");
-
-        status.textContent = "";
-        status.className = "status-message";
+      createStations();
+      createStationList();
+      resetMap();
 
     } catch (error) {
+      console.error("Data loading error:", error);
 
-        console.error("GIS loading error:", error);
+      document.getElementById("stationList").innerHTML =
+        '<div class="loading">Unable to load GeoJSON files. Check file names and GitHub Pages deployment.</div>';
 
-        showError(
-            "Unable to load GIS data: " + error.message
-        );
+      document.getElementById("locationMessage").textContent =
+        error.message;
+    }
+  }
 
-        document.getElementById("stationList").innerHTML =
-            "<p style='color:#dc2626;font-size:12px;'>Unable to load station data.</p>";
+  // ----------------------------------------------------
+  // 4. CREATE STATION MARKERS
+  // ----------------------------------------------------
 
+  function createStations() {
+    stationMarkers = [];
+
+    selectedStations.forEach((station, index) => {
+      const marker = L.circleMarker(
+        [station.lat, station.lng],
+        {
+          radius: 7,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: "#dc3545",
+          fillOpacity: 1
+        }
+      );
+
+      marker.bindPopup(
+        "<b>" + station.name + "</b><br>" +
+        "Selected study station"
+      );
+
+      marker.on("click", () => selectStation(index));
+
+      stationMarkers.push(marker);
+      stationLayer.addLayer(marker);
+    });
+
+    const stationGroup = L.featureGroup(stationMarkers.filter(Boolean));
+
+    if (stationGroup.getLayers().length > 0) {
+      overallBounds = stationGroup.getBounds();
+    }
+  }
+
+  // ----------------------------------------------------
+  // 5. STATION SIDEBAR
+  // ----------------------------------------------------
+
+  function createStationList() {
+    const list = document.getElementById("stationList");
+    list.innerHTML = "";
+
+    selectedStations.forEach((station, index) => {
+      const button = document.createElement("button");
+
+      button.className = "station-button";
+      button.innerHTML =
+        "<strong>" + station.name + "</strong>" +
+        "<small>View station accessibility</small>";
+
+      button.onclick = () => selectStation(index);
+
+      list.appendChild(button);
+    });
+  }
+
+  function updateActiveButton() {
+    const buttons = document.querySelectorAll(".station-button");
+
+    buttons.forEach((button, index) => {
+      button.classList.toggle(
+        "active",
+        index === activeStationIndex
+      );
+    });
+  }
+
+  // ----------------------------------------------------
+  // 6. MATCH AND DISPLAY ACCESSIBILITY LAYERS
+  // ----------------------------------------------------
+
+  function normalizeName(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+  }
+
+  function getBufferFeature(index) {
+    const station = selectedStations[index];
+
+    if (!bufferGeoJSON || !bufferGeoJSON.features) {
+      return null;
     }
 
-}
+    // Match using the station fid property.
+    return bufferGeoJSON.features.find(feature => {
+      const value = feature.properties &&
+        feature.properties.fid;
 
+      return String(value) === String(station.fid);
+    }) || null;
+  }
 
-// ============================================
-// 13. OVERALL VIEW
-// ============================================
+  function getNetworkFeatures(index) {
+    const station = selectedStations[index];
 
-function resetMap() {
+    if (!networkGeoJSON || !networkGeoJSON.features) {
+      return [];
+    }
 
-    activeStation = null;
+    const stationName = normalizeName(station.name);
 
-    buffersLayer.clearLayers();
+    return networkGeoJSON.features.filter(feature => {
+      const properties = feature.properties || {};
+
+      const description = normalizeName(properties.description);
+      const name = normalizeName(properties.station_name);
+      const stationField = normalizeName(properties.name);
+
+      return (
+        (description && (
+          description.includes(stationName) ||
+          stationName.includes(description)
+        )) ||
+        (name && (
+          name.includes(stationName) ||
+          stationName.includes(name)
+        )) ||
+        (stationField && (
+          stationField.includes(stationName) ||
+          stationName.includes(stationField)
+        ))
+      );
+    });
+  }
+
+  function displayAccessibilityLayers(index) {
+    bufferLayer.clearLayers();
     networkLayer.clearLayers();
-    roadsLayer.clearLayers();
 
-    map.removeLayer(buffersLayer);
-    map.removeLayer(networkLayer);
-    map.removeLayer(roadsLayer);
+    const bufferFeature = getBufferFeature(index);
+
+    if (bufferFeature) {
+      L.geoJSON(bufferFeature, {
+        style: {
+          color: "#3388ff",
+          weight: 2,
+          fillColor: "#3388ff",
+          fillOpacity: 0.16
+        }
+      }).addTo(bufferLayer);
+    } else {
+      console.warn(
+        "No matching buffer feature found for:",
+        selectedStations[index].name
+      );
+    }
+
+    const networkFeatures = getNetworkFeatures(index);
+
+    if (networkFeatures.length > 0) {
+      L.geoJSON(
+        {
+          type: "FeatureCollection",
+          features: networkFeatures
+        },
+        {
+          style: {
+            color: "#16834a",
+            weight: 2,
+            fillColor: "#26a269",
+            fillOpacity: 0.3
+          }
+        }
+      ).addTo(networkLayer);
+    } else {
+      console.warn(
+        "No matching network accessibility feature found for:",
+        selectedStations[index].name
+      );
+    }
+
+    applyLayerVisibility();
+  }
+
+  // ----------------------------------------------------
+  // 7. SELECT A STATION
+  // ----------------------------------------------------
+
+  function selectStation(index) {
+    activeStationIndex = index;
+
+    const station = selectedStations[index];
+
+    displayAccessibilityLayers(index);
+    updateActiveButton();
+
+    map.setView(
+      [station.lat, station.lng],
+      15,
+      { animate: true }
+    );
+
+    stationMarkers.forEach((marker, markerIndex) => {
+      marker.setStyle({
+        fillColor: markerIndex === index ? "#ff8c00" : "#dc3545",
+        radius: markerIndex === index ? 10 : 7
+      });
+    });
+
+    stationMarkers[index].openPopup();
+
+    document.getElementById("showBuffer").checked = true;
+    document.getElementById("showNetwork").checked = true;
+
+    applyLayerVisibility();
+  }
+
+  // ----------------------------------------------------
+  // 8. RESET TO OVERALL VIEW
+  // ----------------------------------------------------
+
+  function resetMap() {
+    activeStationIndex = null;
+
+    bufferLayer.clearLayers();
+    networkLayer.clearLayers();
+
+    stationMarkers.forEach(marker => {
+      marker.setStyle({
+        fillColor: "#dc3545",
+        radius: 7
+      });
+    });
+
+    updateActiveButton();
+
+    document.getElementById("showBuffer").checked = false;
+    document.getElementById("showNetwork").checked = false;
+
+    applyLayerVisibility();
 
     if (overallBounds && overallBounds.isValid()) {
+      map.fitBounds(overallBounds, {
+        padding: [35, 35]
+      });
+    }
+  }
 
-        map.fitBounds(overallBounds, {
-            padding: [45, 45],
-            maxZoom: 12
-        });
+  // ----------------------------------------------------
+  // 9. LAYER VISIBILITY
+  // ----------------------------------------------------
 
+  function applyLayerVisibility() {
+    const stationsVisible =
+      document.getElementById("showStations").checked;
+
+    const bufferVisible =
+      document.getElementById("showBuffer").checked;
+
+    const networkVisible =
+      document.getElementById("showNetwork").checked;
+
+    if (stationsVisible) {
+      if (!map.hasLayer(stationLayer)) {
+        map.addLayer(stationLayer);
+      }
+    } else {
+      map.removeLayer(stationLayer);
     }
 
-    document.querySelectorAll(".station-item").forEach(item => {
+    if (activeStationIndex !== null && bufferVisible) {
+      if (!map.hasLayer(bufferLayer)) {
+        map.addLayer(bufferLayer);
+      }
+    } else {
+      map.removeLayer(bufferLayer);
+    }
 
-        item.classList.remove("active");
+    if (activeStationIndex !== null && networkVisible) {
+      if (!map.hasLayer(networkLayer)) {
+        map.addLayer(networkLayer);
+      }
+    } else {
+      map.removeLayer(networkLayer);
+    }
+  }
 
+  document.getElementById("showStations")
+    .addEventListener("change", applyLayerVisibility);
+
+  document.getElementById("showBuffer")
+    .addEventListener("change", applyLayerVisibility);
+
+  document.getElementById("showNetwork")
+    .addEventListener("change", applyLayerVisibility);
+
+  // ----------------------------------------------------
+  // 10. DISTANCE CALCULATION
+  // ----------------------------------------------------
+
+  function calculateDistance(lat1, lon1, lat2, lon2) {
+    const earthRadius = 6371;
+
+    const toRadians = value => value * Math.PI / 180;
+
+    const dLat = toRadians(lat2 - lat1);
+    const dLon = toRadians(lon2 - lon1);
+
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRadians(lat1)) *
+      Math.cos(toRadians(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return earthRadius * c;
+  }
+
+  function findNearestStation(userLat, userLng) {
+    let nearest = null;
+    let shortestDistance = Infinity;
+
+    selectedStations.forEach((station, index) => {
+      const distance = calculateDistance(
+        userLat,
+        userLng,
+        station.lat,
+        station.lng
+      );
+
+      if (distance < shortestDistance) {
+        shortestDistance = distance;
+
+        nearest = {
+          index: index,
+          station: station,
+          distance: distance
+        };
+      }
     });
 
-    stationMarkers.forEach((marker, index) => {
+    return nearest;
+  }
 
-        if (!marker) return;
+  // ----------------------------------------------------
+  // 11. DISPLAY USER LOCATION AND RESULT
+  // ----------------------------------------------------
 
-        const element = document.getElementById(
-            `station-marker-${index}`
-        );
+  function showNearestResult(userLat, userLng) {
+    if (
+      !Number.isFinite(userLat) ||
+      !Number.isFinite(userLng) ||
+      userLat < -90 ||
+      userLat > 90 ||
+      userLng < -180 ||
+      userLng > 180
+    ) {
+      document.getElementById("locationMessage").textContent =
+        "Please enter valid latitude and longitude values.";
+      return;
+    }
 
-        if (element) {
-            element.classList.remove("selected");
-        }
+    stopAnimation();
 
-        marker.closePopup();
+    userLayer.clearLayers();
 
+    const result = findNearestStation(userLat, userLng);
+
+    nearestStationIndex = result.index;
+
+    userMarker = L.circleMarker(
+      [userLat, userLng],
+      {
+        radius: 9,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#7b2cbf",
+        fillOpacity: 1
+      }
+    ).addTo(userLayer);
+
+    userMarker.bindPopup("Your location");
+
+    const distanceText =
+      result.distance < 1
+        ? Math.round(result.distance * 1000) + " metres"
+        : result.distance.toFixed(2) + " km";
+
+    const resultBox = document.getElementById("nearestResult");
+
+    resultBox.style.display = "block";
+
+    resultBox.innerHTML =
+      "<strong>Nearest station among the five selected:</strong><br>" +
+      result.station.name +
+      "<br><br><strong>Straight-line distance:</strong><br>" +
+      distanceText +
+      "<br><br><strong>Your coordinates:</strong><br>" +
+      userLat.toFixed(6) + ", " + userLng.toFixed(6);
+
+    document.getElementById("animateButton").disabled = false;
+
+    document.getElementById("locationMessage").textContent =
+      "Nearest station identified from your location.";
+
+    document.getElementById("latitude").value = userLat;
+    document.getElementById("longitude").value = userLng;
+
+    selectStation(result.index);
+
+    const combinedBounds = L.latLngBounds(
+      [userLat, userLng],
+      [result.station.lat, result.station.lng]
+    );
+
+    map.fitBounds(combinedBounds, {
+      padding: [55, 55],
+      maxZoom: 14
     });
+  }
 
-    document.getElementById("selectedStation").textContent =
-        "All five metro stations are displayed. Select a station to explore its accessibility layers.";
+  // ----------------------------------------------------
+  // 12. GPS LOCATION
+  // ----------------------------------------------------
 
-}
+  function findMyLocation() {
+    const message = document.getElementById("locationMessage");
 
-
-// ============================================
-// 14. CHECKBOX EVENTS
-// ============================================
-
-document.getElementById("toggleStations")
-.addEventListener("change", function() {
-
-    if (this.checked) {
-        stationsLayer.addTo(map);
-    } else {
-        map.removeLayer(stationsLayer);
+    if (!navigator.geolocation) {
+      message.textContent =
+        "Geolocation is not supported by this browser.";
+      return;
     }
 
-});
+    message.textContent =
+      "Requesting your location. Please allow location access.";
 
-[
-    "toggleBuffers",
-    "toggleNetwork",
-    "toggleRoads"
-].forEach(id => {
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
 
-    document.getElementById(id)
-    .addEventListener("change", syncAnalysisLayers);
+        showNearestResult(lat, lng);
+      },
 
-});
+      error => {
+        const messages = {
+          1: "Location permission was denied. Enter coordinates manually.",
+          2: "Your location is currently unavailable.",
+          3: "Location request timed out."
+        };
 
+        message.textContent =
+          messages[error.code] || "Unable to retrieve your location.";
+      },
 
-// ============================================
-// 15. FULLSCREEN MAP
-// ============================================
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      }
+    );
+  }
 
-function toggleFullscreen() {
+  // ----------------------------------------------------
+  // 13. MANUAL COORDINATE ENTRY
+  // ----------------------------------------------------
 
-    const element = document.querySelector(".map-container");
+  function findNearestFromCoordinates() {
+    const lat = Number(
+      document.getElementById("latitude").value
+    );
 
-    if (!document.fullscreenElement) {
+    const lng = Number(
+      document.getElementById("longitude").value
+    );
 
-        element.requestFullscreen().then(() => {
-
-            setTimeout(() => map.invalidateSize(), 300);
-
-        }).catch(error => {
-
-            console.error("Fullscreen error:", error);
-
-        });
-
-    } else {
-
-        document.exitFullscreen();
-
+    if (
+      document.getElementById("latitude").value.trim() === "" ||
+      document.getElementById("longitude").value.trim() === ""
+    ) {
+      document.getElementById("locationMessage").textContent =
+        "Enter both latitude and longitude.";
+      return;
     }
 
-}
+    showNearestResult(lat, lng);
+  }
 
-document.addEventListener("fullscreenchange", function() {
+  // ----------------------------------------------------
+  // 14. ANIMATED MOVEMENT TO NEAREST STATION
+  // ----------------------------------------------------
 
-    setTimeout(() => map.invalidateSize(), 300);
+  function stopAnimation() {
+    if (animationFrame !== null) {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = null;
+    }
 
-});
+    if (animationMarker) {
+      map.removeLayer(animationMarker);
+      animationMarker = null;
+    }
 
+    if (animationLine) {
+      map.removeLayer(animationLine);
+      animationLine = null;
+    }
+  }
 
-// ============================================
-// 16. START DASHBOARD
-// ============================================
+  function animateToStation() {
+    if (nearestStationIndex === null || !userMarker) {
+      return;
+    }
 
-loadGISData();
+    stopAnimation();
+
+    const station = selectedStations[nearestStationIndex];
+
+    const start = userMarker.getLatLng();
+
+    const end = L.latLng(
+      station.lat,
+      station.lng
+    );
+
+    const startTime = performance.now();
+    const duration = 5000;
+
+    animationLine = L.polyline(
+      [start, end],
+      {
+        color: "#7b2cbf",
+        weight: 3,
+        dashArray: "7, 8"
+      }
+    ).addTo(map);
+
+    animationMarker = L.circleMarker(
+      start,
+      {
+        radius: 7,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#f59e0b",
+        fillOpacity: 1
+      }
+    ).addTo(map);
+
+    function animate(currentTime) {
+      const progress = Math.min(
+        (currentTime - startTime) / duration,
+        1
+      );
+
+      const lat = start.lat + (end.lat - start.lat) * progress;
+      const lng = start.lng + (end.lng - start.lng) * progress;
+
+      animationMarker.setLatLng([lat, lng]);
+
+      if (progress < 1) {
+        animationFrame = requestAnimationFrame(animate);
+      } else {
+        animationFrame = null;
+
+        animationMarker.bindPopup(
+          "<b>Destination reached</b><br>" + station.name
+        ).openPopup();
+
+        document.getElementById("locationMessage").textContent =
+          "Animation completed. This is a straight-line illustration, not a walking route.";
+      }
+    }
+
+    animationFrame = requestAnimationFrame(animate);
+  }
+
+  // ----------------------------------------------------
+  // 15. CLEAR LOCATION
+  // ----------------------------------------------------
+
+  function clearLocation() {
+    stopAnimation();
+
+    userLayer.clearLayers();
+
+    userMarker = null;
+    nearestStationIndex = null;
+
+    document.getElementById("nearestResult").style.display = "none";
+    document.getElementById("animateButton").disabled = true;
+
+    document.getElementById("latitude").value = "";
+    document.getElementById("longitude").value = "";
+
+    document.getElementById("locationMessage").textContent =
+      "Location cleared.";
+
+    resetMap();
+  }
+
+  // ----------------------------------------------------
+  // 16. START DASHBOARD
+  // ----------------------------------------------------
+
+  loadGeoJSON();
 
 </script>
 
