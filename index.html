@@ -119,7 +119,14 @@ const networkAccessibility = L.geoJSON(null, {
     fillOpacity: 0.55
   }
 });
-
+  // Road Network 
+const roadnetwork_buffer = L.geoJSON(null, {
+    style: {
+        color: "#555555",
+        weight: 2,
+        opacity: 0.8
+    }
+});
 // Load GeoJSON files
 Promise.all([
   fetch('metro_stations.geojson').then(r => {
@@ -134,6 +141,11 @@ Promise.all([
     if (!r.ok) throw new Error('Could not load network accessibility');
     return r.json();
   })
+  fetch('roadnetwork_buffer.geojson')
+    .then(response => response.json())
+    .then(data => {
+        roadsInsideBuffers.addData(data);
+    });
 ])
 .then(([stationData, bufferData, networkData]) => {
 
@@ -145,6 +157,7 @@ Promise.all([
     'Metro Stations': stations,
     '800 m Straight-Line Buffers': straightBuffers,
     'Network Accessibility Corridors': networkAccessibility
+    "roadnetwork_buffer": roadnetwork_buffer
   };
 
   L.control.layers(null, overlays, {
