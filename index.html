@@ -10,7 +10,9 @@
 href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -24,12 +26,18 @@ header {
   padding: 18px 24px;
 }
 
-header h2 { margin: 0 0 6px; }
-header p { margin: 0; color: #dbe5f2; }
+header h2 {
+  margin: 0 0 6px;
+}
+
+header p {
+  margin: 0;
+  color: #dbe5f2;
+}
 
 #map {
   height: calc(100vh - 112px);
-  min-height: 480px;
+  min-height: 600px;
   width: 100%;
 }
 
@@ -46,15 +54,30 @@ header p { margin: 0; color: #dbe5f2; }
   line-height: 25px;
   border-radius: 6px;
   box-shadow: 0 1px 6px #999;
+  font-size: 13px;
 }
 
 .swatch {
   display: inline-block;
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 12px;
   margin-right: 7px;
   vertical-align: middle;
+  border: 1px solid #777;
 }
+
+.train-symbol {
+  font-size: 21px;
+  background: white;
+  border: 2px solid #d62828;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 </style>
 </head>
 
@@ -68,12 +91,16 @@ header p { margin: 0; color: #dbe5f2; }
 <div id="map"></div>
 
 <div class="info">
-  Interactive web GIS | Data source: GIS spatial analysis outputs
+  Interactive Web GIS | Data source: GIS spatial analysis outputs
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
+
+// =================================================
+// 1. INITIALIZE MAP
+// =================================================
 
 const map = L.map('map').setView([28.6139, 77.2090], 11);
 
@@ -81,145 +108,267 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
 
-// Metro stations - train symbols
+
+// =================================================
+// 2. METRO STATIONS - TRAIN SYMBOLS
+// =================================================
+
 const stations = L.geoJSON(null, {
+
   pointToLayer: function(feature, latlng) {
+
     return L.marker(latlng, {
+
       icon: L.divIcon({
         className: '',
-        html: '<span style="font-size:23px;background:white;border:2px solid #d62828;border-radius:50%;padding:3px;">🚇</span>',
+        html: '<div class="train-symbol">🚇</div>',
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       })
-    });
-  },
-  onEachFeature: function(feature, layer) {
-    const props = feature.properties || {};
-    const stationName =
-      props.name || props.station || props.Name || 'Metro Station';
 
-    layer.bindPopup('<b>Metro Station</b><br>' + stationName);
+    });
+
+  },
+
+  onEachFeature: function(feature, layer) {
+
+    const props = feature.properties || {};
+
+    const stationName =
+      props.name ||
+      props.station ||
+      props.Name ||
+      'Metro Station';
+
+    layer.bindPopup(
+      '<b>Metro Station</b><br>' + stationName
+    );
+
   }
+
 });
 
-// Straight-line buffers
+
+// =================================================
+// 3. STRAIGHT-LINE BUFFERS
+// =================================================
+
 const straightBuffers = L.geoJSON(null, {
+
   style: {
     color: '#1769aa',
     weight: 2,
     fillColor: '#4da3df',
     fillOpacity: 0.18
   }
+
 });
 
-// Network accessibility corridors
+
+// =================================================
+// 4. NETWORK ACCESSIBILITY CORRIDORS
+// =================================================
+
 const networkAccessibility = L.geoJSON(null, {
+
   style: {
     color: '#e76f00',
-    weight: 2,
+    weight: 1.5,
     fillColor: '#f4a261',
-    fillOpacity: 0.55
+    fillOpacity: 0.20
   }
+
 });
 
-// Road network inside straight-line buffers
+
+// =================================================
+// 5. ROAD NETWORK INSIDE STRAIGHT-LINE BUFFERS
+// =================================================
+
 const roadsInsideBuffers = L.geoJSON(null, {
+
   style: {
-    color: '#000000',
-    weight: 3,
+    color: '#222222',
+    weight: 2.5,
     opacity: 1
   }
+
 });
 
-// Load all four GeoJSON files
+
+// =================================================
+// 6. LOAD ALL FOUR GEOJSON FILES
+// =================================================
+
 Promise.all([
-  fetch('metro_stations.geojson').then(r => {
-    if (!r.ok) throw new Error('Could not load metro stations');
-    return r.json();
+
+  fetch('metro_stations.geojson').then(response => {
+    if (!response.ok) {
+      throw new Error('Could not load metro_stations.geojson');
+    }
+    return response.json();
   }),
 
-  fetch('straight_buffers.geojson').then(r => {
-    if (!r.ok) throw new Error('Could not load straight buffers');
-    return r.json();
+  fetch('straight_buffers.geojson').then(response => {
+    if (!response.ok) {
+      throw new Error('Could not load straight_buffers.geojson');
+    }
+    return response.json();
   }),
 
-  fetch('network_accessibility.geojson').then(r => {
-    if (!r.ok) throw new Error('Could not load network accessibility');
-    return r.json();
+  fetch('network_accessibility.geojson').then(response => {
+    if (!response.ok) {
+      throw new Error('Could not load network_accessibility.geojson');
+    }
+    return response.json();
   }),
 
-  fetch('roadnetwork_buffer.geojson').then(r => {
-    if (!r.ok) throw new Error('Could not load road network');
-    return r.json();
+  fetch('roadnetwork_buffer.geojson').then(response => {
+    if (!response.ok) {
+      throw new Error('Could not load roadnetwork_buffer.geojson');
+    }
+    return response.json();
   })
+
 ])
 
 .then(([stationData, bufferData, networkData, roadData]) => {
+
+  // Add GeoJSON features to their respective layers
 
   stations.addData(stationData);
   straightBuffers.addData(bufferData);
   networkAccessibility.addData(networkData);
   roadsInsideBuffers.addData(roadData);
 
-  // Layer control
+
+  // Display feature counts in console for verification
+
+  console.log('Metro stations:', stationData.features.length);
+  console.log('Straight buffers:', bufferData.features.length);
+  console.log('Network accessibility:', networkData.features.length);
+  console.log('Road network:', roadData.features.length);
+
+  console.log('Road layer bounds:', roadsInsideBuffers.getBounds().toString());
+
+
+  // =================================================
+  // 7. LAYER CONTROL
+  // =================================================
+
   const overlays = {
+
     '🚇 Metro Stations': stations,
+
     '800 m Straight-Line Buffers': straightBuffers,
+
     'Network Accessibility Corridors': networkAccessibility,
+
     'Road Network inside Buffers': roadsInsideBuffers
+
   };
 
   L.control.layers(null, overlays, {
+
     collapsed: false
+
   }).addTo(map);
 
-  // Display all layers initially
-  stations.addTo(map);
+
+  // =================================================
+  // 8. DISPLAY ALL LAYERS
+  // =================================================
+
+  // Polygons first
   straightBuffers.addTo(map);
   networkAccessibility.addTo(map);
+
+  // Road lines above polygons
   roadsInsideBuffers.addTo(map);
 
-  // Zoom to all four layers
+  // Station symbols on top
+  stations.addTo(map);
+
+
+  // =================================================
+  // 9. ZOOM TO ALL LAYERS
+  // =================================================
+
   const allLayers = L.featureGroup([
+
     stations,
     straightBuffers,
     networkAccessibility,
     roadsInsideBuffers
+
   ]);
 
   if (allLayers.getBounds().isValid()) {
+
     map.fitBounds(allLayers.getBounds(), {
-      padding: [25, 25],
+
+      padding: [30, 30],
       maxZoom: 14
+
     });
+
   }
 
 })
 
 .catch(error => {
-  console.error(error);
-  alert('Error loading GIS layers: ' + error.message);
+
+  console.error('GeoJSON loading error:', error);
+
+  alert(
+    'Error loading GIS layers: ' + error.message +
+    '. Please check the filenames and repository files.'
+  );
+
 });
 
-// Legend
-const legend = L.control({ position: 'bottomright' });
+
+// =================================================
+// 10. MAP LEGEND
+// =================================================
+
+const legend = L.control({
+
+  position: 'bottomright'
+
+});
 
 legend.onAdd = function() {
+
   const div = L.DomUtil.create('div', 'legend');
 
   div.innerHTML = `
-    <b>Map Legend</b><br>
-    🚇 Metro stations<br>
-    <span class="swatch" style="background:#4da3df"></span>
-    Straight-line buffers<br>
-    <span class="swatch" style="background:#f4a261"></span>
-    Network accessibility corridors<br>
-    <span class="swatch" style="background:#333333"></span>
-    Road network inside buffers
+
+    <b>MAP LEGEND</b><br>
+
+    🚇 Metro Stations<br>
+
+    <span class="swatch"
+    style="background:#4da3df"></span>
+    800 m Straight-Line Buffers<br>
+
+    <span class="swatch"
+    style="background:#f4a261"></span>
+    Network Accessibility Corridors<br>
+
+    <span class="swatch"
+    style="background:#222222"></span>
+    Road Network inside Buffers
+
   `;
 
   return div;
+
 };
 
 legend.addTo(map);
 
+</script>
+
+</body>
+</html>
