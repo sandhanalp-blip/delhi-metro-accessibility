@@ -74,21 +74,23 @@ header p { margin: 0; color: #dbe5f2; }
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
+
 const map = L.map('map').setView([28.6139, 77.2090], 11);
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
 
-// Metro station points
+// Metro stations - train symbols
 const stations = L.geoJSON(null, {
   pointToLayer: function(feature, latlng) {
-    return L.circleMarker(latlng, {
-      radius: 6,
-      color: '#ffffff',
-      weight: 1.5,
-      fillColor: '#d62828',
-      fillOpacity: 1
+    return L.marker(latlng, {
+      icon: L.divIcon({
+        className: '',
+        html: '<span style="font-size:23px;background:white;border:2px solid #d62828;border-radius:50%;padding:3px;">🚇</span>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+      })
     });
   },
   onEachFeature: function(feature, layer) {
@@ -119,67 +121,84 @@ const networkAccessibility = L.geoJSON(null, {
     fillOpacity: 0.55
   }
 });
-  // Road Network 
-const roadnetwork_buffer = L.geoJSON(null, {
-    style: {
-        color: "#555555",
-        weight: 2,
-        opacity: 0.8
-    }
+
+// Road network inside straight-line buffers
+const roadsInsideBuffers = L.geoJSON(null, {
+  style: {
+    color: '#333333',
+    weight: 1.5,
+    opacity: 0.85
+  }
 });
-// Load GeoJSON files
+
+// Load all four GeoJSON files
 Promise.all([
   fetch('metro_stations.geojson').then(r => {
     if (!r.ok) throw new Error('Could not load metro stations');
     return r.json();
   }),
+
   fetch('straight_buffers.geojson').then(r => {
     if (!r.ok) throw new Error('Could not load straight buffers');
     return r.json();
   }),
+
   fetch('network_accessibility.geojson').then(r => {
     if (!r.ok) throw new Error('Could not load network accessibility');
     return r.json();
+  }),
+
+  fetch('roadnetwork_buffer.geojson').then(r => {
+    if (!r.ok) throw new Error('Could not load road network');
+    return r.json();
   })
-  fetch('roadnetwork_buffer.geojson')
-    .then(response => response.json())
-    .then(data => {
-        roadsInsideBuffers.addData(data);
-    });
 ])
-.then(([stationData, bufferData, networkData]) => {
+
+.then(([stationData, bufferData, networkData, roadData]) => {
 
   stations.addData(stationData);
   straightBuffers.addData(bufferData);
   networkAccessibility.addData(networkData);
+  roadsInsideBuffers.addData(roadData);
 
+  // Layer control
   const overlays = {
-    'Metro Stations': stations,
+    '🚇 Metro Stations': stations,
     '800 m Straight-Line Buffers': straightBuffers,
-    'Network Accessibility Corridors': networkAccessibility
-    "roadnetwork_buffer": roadnetwork_buffer
+    'Network Accessibility Corridors': networkAccessibility,
+    'Road Network inside Buffers': roadsInsideBuffers
   };
 
   L.control.layers(null, overlays, {
     collapsed: false
   }).addTo(map);
 
+  // Display all layers initially
   stations.addTo(map);
   straightBuffers.addTo(map);
   networkAccessibility.addTo(map);
+  roadsInsideBuffers.addTo(map);
 
+  // Zoom to all four layers
   const allLayers = L.featureGroup([
-    stations, straightBuffers, networkAccessibility
+    stations,
+    straightBuffers,
+    networkAccessibility,
+    roadsInsideBuffers
   ]);
 
   if (allLayers.getBounds().isValid()) {
-    map.fitBounds(allLayers.getBounds(), { padding: [25, 25] });
+    map.fitBounds(allLayers.getBounds(), {
+      padding: [25, 25],
+      maxZoom: 14
+    });
   }
 
 })
+
 .catch(error => {
   console.error(error);
-  alert('Error loading GIS layers. Check the GeoJSON filenames and repository files.');
+  alert('Error loading GIS layers: ' + error.message);
 });
 
 // Legend
@@ -187,17 +206,20 @@ const legend = L.control({ position: 'bottomright' });
 
 legend.onAdd = function() {
   const div = L.DomUtil.create('div', 'legend');
+
   div.innerHTML = `
     <b>Map Legend</b><br>
-    <span class="swatch" style="background:#d62828"></span> Metro stations<br>
-    <span class="swatch" style="background:#4da3df"></span> Straight-line buffers<br>
-    <span class="swatch" style="background:#f4a261"></span> Network corridors
+    🚇 Metro stations<br>
+    <span class="swatch" style="background:#4da3df"></span>
+    Straight-line buffers<br>
+    <span class="swatch" style="background:#f4a261"></span>
+    Network accessibility corridors<br>
+    <span class="swatch" style="background:#333333"></span>
+    Road network inside buffers
   `;
+
   return div;
 };
 
 legend.addTo(map);
-</script>
 
-</body>
-</html>
