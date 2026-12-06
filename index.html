@@ -4,9 +4,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Delhi Metro Station Accessibility Dashboard</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>Delhi Metro Accessibility Dashboard</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
 * {
@@ -62,13 +64,13 @@ body {
     margin-bottom: 10px;
 }
 
-.summary-card .number {
+.number {
     font-size: 27px;
     font-weight: bold;
     color: #172b4d;
 }
 
-.summary-card .description {
+.description {
     font-size: 11px;
     color: #94a3b8;
     margin-top: 5px;
@@ -155,8 +157,6 @@ body {
 
 .layer-option input {
     accent-color: #2563eb;
-    width: 15px;
-    height: 15px;
 }
 
 .layer-symbol {
@@ -323,11 +323,6 @@ body {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    .map-heading {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
     #map {
         height: 450px;
     }
@@ -381,9 +376,7 @@ body {
             <div class="sidebar-section">
                 <h2>Metro Stations</h2>
                 <div id="stationList">
-                    <p style="font-size:12px;color:#94a3b8;">
-                        Loading stations...
-                    </p>
+                    Loading stations...
                 </div>
             </div>
 
@@ -458,9 +451,6 @@ body {
 // 1. STATION NAMES
 // ============================================
 
-// These names follow the order of the five station
-// features and five buffer features discussed earlier.
-
 const knownStationNames = [
     "Shadipur",
     "Akshardham",
@@ -486,7 +476,7 @@ L.tileLayer(
 
 
 // ============================================
-// 3. CREATE LAYERS
+// 3. CREATE GIS LAYERS
 // ============================================
 
 const stationsLayer = L.layerGroup().addTo(map);
@@ -558,6 +548,7 @@ function normalizeName(value) {
     return String(value || "")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
+
 }
 
 
@@ -675,7 +666,7 @@ function createStationList() {
 
 
 // ============================================
-// 8. LOAD STATION FEATURES
+// 8. LOAD STATIONS
 // ============================================
 
 function loadStations(data) {
@@ -756,29 +747,25 @@ function selectStation(index) {
 
     }
 
-    // Clear previous station analysis.
+    // Clear previous station layers.
 
     buffersLayer.clearLayers();
     networkLayer.clearLayers();
     roadsLayer.clearLayers();
 
-    // Add selected station buffer.
+    // Add selected buffer.
 
     if (selectedBufferFeature) {
-
         buffersLayer.addData(selectedBufferFeature);
-
     }
 
-    // Add selected station network polygons.
+    // Add selected network features.
 
     if (selectedNetworkFeatures.length > 0) {
 
         networkLayer.addData({
-
             type: "FeatureCollection",
             features: selectedNetworkFeatures
-
         });
 
     }
@@ -788,10 +775,8 @@ function selectStation(index) {
     if (selectedRoadFeatures.length > 0) {
 
         roadsLayer.addData({
-
             type: "FeatureCollection",
             features: selectedRoadFeatures
-
         });
 
     }
@@ -800,7 +785,7 @@ function selectStation(index) {
 
     syncAnalysisLayers();
 
-    // Zoom to selected station buffer.
+    // Zoom to buffer or station.
 
     if (selectedBufferFeature) {
 
@@ -826,26 +811,23 @@ function selectStation(index) {
 
     }
 
-    // Highlight selected station marker.
+    // Highlight selected marker.
 
     stationMarkers.forEach((marker, i) => {
+
+        if (!marker) return;
 
         const element = document.getElementById(
             `station-marker-${i}`
         );
 
         if (element) {
-
-            element.classList.toggle(
-                "selected",
-                i === index
-            );
-
+            element.classList.toggle("selected", i === index);
         }
 
     });
 
-    // Highlight sidebar item.
+    // Highlight selected sidebar item.
 
     document.querySelectorAll(".station-item").forEach((item, i) => {
 
@@ -873,7 +855,9 @@ function selectStation(index) {
 
     `;
 
-    stationMarkers[index].openPopup();
+    if (stationMarkers[index]) {
+        stationMarkers[index].openPopup();
+    }
 
 }
 
@@ -964,30 +948,25 @@ async function loadGISData() {
         ] = await Promise.all([
 
             fetchGeoJSON("metro_stations.geojson"),
-
             fetchGeoJSON("straight_buffers.geojson"),
-
             fetchGeoJSON("network_accessibility.geojson"),
-
             fetchGeoJSON("roadnetwork_buffer.geojson")
 
         ]);
 
-        // Load station points.
+        // Load stations.
 
         loadStations(stationData);
 
-        // Buffers are matched to stations by feature order.
-        // This assumes the five buffer features follow the
-        // same order as the five station features.
+        // Match buffers by feature order.
 
         stationBuffers = bufferData.features || [];
 
-        // Store road features.
+        // Load roads.
 
         allRoadFeatures = roadData.features || [];
 
-        // Match network polygons by station description.
+        // Match network polygons using description.
 
         stationNetworkFeatures = stationFeatures.map((station, index) => {
 
@@ -1000,9 +979,7 @@ async function loadGISData() {
                 const description =
                     (f.properties || {}).description || "";
 
-                const networkKey = normalizeName(description);
-
-                return networkKey === stationKey;
+                return normalizeName(description) === stationKey;
 
             });
 
@@ -1029,11 +1006,19 @@ async function loadGISData() {
         map.removeLayer(networkLayer);
         map.removeLayer(roadsLayer);
 
+        // Keep all station markers visible.
+
         stationsLayer.addTo(map);
 
-        // Fit map to all station locations.
+        // CORRECTED BOUNDS CALCULATION:
+        // Use a featureGroup containing the station markers.
+        // A normal layerGroup does not provide getBounds().
 
-        overallBounds = stationsLayer.getBounds();
+        const stationGroup = L.featureGroup(
+            stationMarkers.filter(Boolean)
+        );
+
+        overallBounds = stationGroup.getBounds();
 
         if (overallBounds.isValid()) {
 
@@ -1043,7 +1028,7 @@ async function loadGISData() {
 
         }
 
-        console.log("GIS data loaded successfully.");
+        console.log("GIS data loaded successfully");
 
         console.log("Stations:", stationFeatures.length);
 
@@ -1054,23 +1039,32 @@ async function loadGISData() {
         console.log("Road features:", allRoadFeatures.length);
 
         console.log(
-            "Network matches per station:",
-            stationNetworkFeatures.map(x => x.length)
+            "Network matches:",
+            stationNetworkFeatures.map(features => features.length)
         );
 
-        if (stationFeatures.length !== 5) {
-            console.warn("Expected five stations.");
-        }
-
         if (stationBuffers.length !== stationFeatures.length) {
-            console.warn("Station and buffer counts do not match.");
+
+            console.warn(
+                "Station and buffer feature counts do not match."
+            );
+
         }
 
-        if (stationNetworkFeatures.some(x => x.length === 0)) {
+        if (stationNetworkFeatures.some(features => features.length === 0)) {
+
             console.warn(
                 "Some station names did not match network descriptions."
             );
+
         }
+
+        // Clear any previous error message.
+
+        const status = document.getElementById("statusMessage");
+
+        status.textContent = "";
+        status.className = "status-message";
 
     } catch (error) {
 
@@ -1121,6 +1115,8 @@ function resetMap() {
 
     stationMarkers.forEach((marker, index) => {
 
+        if (!marker) return;
+
         const element = document.getElementById(
             `station-marker-${index}`
         );
@@ -1147,13 +1143,9 @@ document.getElementById("toggleStations")
 .addEventListener("change", function() {
 
     if (this.checked) {
-
         stationsLayer.addTo(map);
-
     } else {
-
         map.removeLayer(stationsLayer);
-
     }
 
 });
